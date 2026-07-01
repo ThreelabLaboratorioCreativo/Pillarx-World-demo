@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PillarX World — Engine v2</title>
+  <script src="https://cdn.jsdelivr.net/npm/pixi.js@7/dist/pixi.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css"/>
+</head>
+<body>
+
+  <!-- HUD -->
+  <div id="hud">
+    <strong>PillarX World</strong> — Engine v2<br/>
+    🖱 Drag to move &nbsp;|&nbsp; Scroll to zoom<br/>
+    🏛 Click any object to open panel<br/>
+    ✨ Hover to highlight
+  </div>
+
+  <!-- Zoom controls -->
+  <div id="zoom-controls">
+    <button class="zoom-btn" id="btn-zoom-in">+</button>
+    <button class="zoom-btn" id="btn-zoom-out">−</button>
+    <button class="zoom-btn" id="btn-zoom-reset">⌂</button>
+  </div>
+
+ <!-- Info panel (modal, centered, with dark overlay) -->
+  <div id="panel-overlay">
+    <button id="panel-arrow-left" class="panel-arrow">‹</button>
+    <div id="panel">
+      <button id="panel-close">✕</button>
+      <div id="panel-content"></div>
+    </div>
+    <button id="panel-arrow-right" class="panel-arrow">›</button>
+  </div>
+
+  <!-- Orientation Gateway interactive overlay panel -->
+  <div id="orientation-panel">
+    <img id="orientation-logo" src="assets/logo_pillarx.svg" alt="PillarX"/>
+    <h1 id="orientation-title">ORIENTATION</h1>
+    <button id="orientation-start-btn">Start Orientation →</button>
+  </div>
+
+  <!-- Scripts (order matters) -->
+  <script src="data/objects.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/buildings.js"></script>
+  <script src="js/characters.js"></script>
+  <script src="js/camera.js"></script>
+  <script src="js/panel.js"></script>
+  <script src="js/orientationPanel.js"></script>
+  <script src="js/main.js"></script>
+
+</body>
+</html>

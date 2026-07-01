@@ -1,0 +1,397 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  overflow: hidden;
+  background: #e8e8ec;
+  font-family: 'Poppins', sans-serif;
+}
+
+canvas { display: block; }
+
+/* ── HUD ── */
+#hud {
+  position: fixed; top: 16px; left: 16px;
+  background: rgba(255,255,255,0.85);
+  border: 1px solid rgba(97,77,239,0.2);
+  border-radius: 12px; padding: 12px 16px;
+  font-size: 12px; color: #333;
+  backdrop-filter: blur(8px);
+  z-index: 10;
+  line-height: 1.8;
+  pointer-events: none;
+}
+#hud strong { color: #614DEF; font-family: 'Jost', sans-serif; }
+
+/* ── ZOOM CONTROLS ── */
+#zoom-controls {
+  position: fixed; bottom: 24px; right: 24px;
+  display: flex; flex-direction: column; gap: 8px;
+  z-index: 10;
+}
+.zoom-btn {
+  width: 40px; height: 40px;
+  background: white; border: 1px solid rgba(97,77,239,0.3);
+  border-radius: 10px; font-size: 20px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: #614DEF; font-weight: bold;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  transition: all 0.2s;
+}
+.zoom-btn:hover { background: #614DEF; color: white; }
+.zoom-btn:last-child { font-size: 13px; }
+
+/* ── INFO PANEL (modal + dark overlay) ── */
+#panel-overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(6, 6, 17, 0.75);
+  z-index: 19;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+#panel-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#panel {
+  position: fixed;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%) scale(0.92);
+  width: min(880px, 90vw);
+  aspect-ratio: 2445 / 1834;
+  background-image: url('../assets/panel_informacion.png');
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  z-index: 20;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#panel-overlay.open #panel {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+  pointer-events: auto;
+}
+
+#panel-close {
+  position: absolute;
+  top: 1%; right: 2%;
+  width: 32px; height: 32px;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 14px;
+  color: #EFEFEF;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+#panel-close:hover {
+  background: #614DEF;
+  border-color: #614DEF;
+}
+
+/* ── ORIENTATION GATEWAY OVERLAY PANEL ── */
+#orientation-panel {
+  position: fixed;
+  top: 0; left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  padding: clamp(4px, 1.2vw, 12px);
+  z-index: 15;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  text-align: center;
+  overflow: hidden;
+}
+#orientation-panel.visible { opacity: 1; }
+#orientation-panel.interactive #orientation-start-btn { pointer-events: auto; }
+
+#orientation-logo {
+  width: clamp(100px, 7%, 70px);
+  height: auto;
+}
+
+#orientation-title {
+  font-family: 'Jost', sans-serif;
+  font-weight: 700;
+  color: #EFEFEF;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+}
+
+#orientation-start-btn {
+  font-family: 'Poppins', sans-serif;
+  font-weight: 500;
+  color: #FFFFFF;
+  background: linear-gradient(90deg, #614DEF, #47D17F);
+  border: none;
+  border-radius: 100px;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 4px 16px rgba(97,77,239,0.35);
+}
+#orientation-start-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(97,77,239,0.5);
+}
+
+#orientation-steps {
+  width: clamp(100px, 24%, 240px);
+  height: auto;
+  margin-top: 2%;
+}
+
+/* ── PANEL CONTENT — Panel 1 (eyebrow + title + cards con desc) ── */
+#panel-content {
+  position: absolute;
+  top: 8%; left: 50%;
+  transform: translateX(-50%);
+  width: min(640px, 80%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  overflow: visible;
+}
+
+/* ── PANEL CONTENT — Panel 2 compact (título + cápsulas solo título) ── */
+#panel-content.panel-content-compact {
+  position: absolute;
+  top: 19%; left: 10.5%;
+  transform: none;
+  width: 74%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  overflow: visible;
+}
+
+.panel-eyebrow {
+  font-family: 'Jost', sans-serif;
+  font-weight: 400;
+  font-size: 24px;
+  color: #A27CFF;
+  text-align: center;
+}
+
+.panel-title {
+  font-family: 'Jost', sans-serif;
+  font-weight: 600;
+  font-size: 32px;
+  color: #E7DACA;
+  text-align: center;
+  text-shadow: 0px 4px 4px rgba(255, 255, 255, 0.32);
+  width: 100%;
+}
+
+/* ── PANEL CARDS — Panel 1 ── */
+.panel-cards {
+  width: 100%;
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  grid-template-columns: repeat(2, 1fr);
+  align-content: start;
+  column-gap: 38px;
+  row-gap: 29px;
+  text-align: left;
+}
+
+.panel-card {
+  border-radius: 16px;
+  background-color: rgba(217, 217, 217, 0);
+  border: 2px solid #A27CFF;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 14px 7px 14px 11px;
+  min-width: 277px;
+}
+
+.panel-card-title {
+  font-family: 'Poppins', sans-serif;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: normal;
+  color: #FFFFFF;
+  width: 259px;
+  display: inline-block;
+}
+
+.panel-card-desc {
+  font-family: 'Poppins', sans-serif;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: normal;
+  color: #FFFFFF;
+  width: 259px;
+  display: inline-block;
+}
+
+/* ── PANEL CARDS — Panel 2 compact ── */
+.panel-cards.compact {
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  column-gap: 38px;
+  row-gap: 19px;
+  height: 191px;
+  text-align: center;
+}
+
+.panel-cards.compact .panel-card {
+  align-items: center;
+  justify-content: center;
+  padding: 14px 7px;
+  min-width: unset;
+}
+
+.panel-cards.compact .panel-card-title {
+  width: 100%;
+  text-align: center;
+  height: 23px;
+  flex-shrink: 0;
+}
+
+/* ── PANEL NAVIGATION ARROWS ── */
+.panel-arrow {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 48px; height: 48px;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.25);
+  border-radius: 50%;
+  color: #EFEFEF;
+  font-size: 26px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  z-index: 20;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease, background 0.2s;
+}
+#panel-overlay.open .panel-arrow.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+.panel-arrow:hover {
+  background: #614DEF;
+  border-color: #614DEF;
+}
+#panel-arrow-left  { left: calc(50% - min(490px, 46vw) - 70px); }
+#panel-arrow-right { right: calc(50% - min(490px, 46vw) - 70px); }
+
+/* ── PANEL CARDS — numbered variant (House Panel 2) ── */
+.panel-card-number {
+  font-family: 'Poppins', sans-serif;
+  font-weight: 700;
+  font-size: 64px;
+  color: #FFFFFF;
+  width: 52px;
+  height: 95px;
+  display: inline-block;
+  flex-shrink: 0;
+  line-height: 95px;
+  text-align: center;
+}
+
+.panel-card.numbered {
+  flex-direction: row;
+  align-items: center;
+  padding: 0px 1px 0px 0px;
+  min-width: unset;
+}
+
+.panel-card.numbered .panel-card-text {
+  width: 213px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.panel-card.numbered .panel-card-desc {
+  width: auto;
+  height: auto;
+  display: block;
+}
+
+/* ── PANEL CONTENT — House Panel 1 (text-only layout) ── */
+#panel-content.panel-content-text {
+  position: absolute;
+  top: 25%; left: 10.5%;
+  transform: none;
+  width: 74%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  overflow: visible;
+}
+
+/* ── PANEL CONTENT — House Panel 2 (numbered cards) ── */
+/* ── PANEL CONTENT — House Panel 2 (numbered cards) ── */
+#panel-content.panel-content-numbered {
+  position: absolute;
+  top: 17.7%; left: 10.5%;
+  transform: none;
+  width: 74%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 20px;
+  overflow: visible;
+}
+
+.panel-cards.numbered-grid {
+  width: 608px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  column-gap: 56px;
+  row-gap: 16px;
+  height: 317px;
+}
+
+/* ── PANEL TEXT BLOCK (rich inline text with bold spans) ── */
+.panel-text-eyebrow {
+  font-family: 'Jost', sans-serif;
+  font-weight: 400;
+  font-size: 24px;
+  color: #A27CFF;
+  text-align: center;
+  width: 100%;
+}
+
+.panel-text-title {
+  font-family: 'Jost', sans-serif;
+  font-weight: 600;
+  font-size: 32px;
+  color: #E7DACA;
+  text-shadow: 0px 4px 4px rgba(255, 255, 255, 0.32);
+  text-align: center;
+  width: 100%;
+}
+
+.panel-text-body {
+  font-family: 'Poppins', sans-serif;
+  font-weight: 400;
+  font-size: 18px;
+  color: #FFFFFF;
+  text-align: center;
+  width: 100%;
+}
+
+.panel-text-body strong {
+  font-weight: 600;
+}
