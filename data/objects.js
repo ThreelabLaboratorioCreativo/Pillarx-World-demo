@@ -55,8 +55,18 @@ const HOUSE_PANELS = [
   },
 ];
 
+// ── BUILDINGS ──
+// gx/gy recalculados para la VISTA FIJA (sin pan/zoom), siguiendo el orden
+// del mockup: Oracle (arriba-izq) · PillarX House (abajo-izq) ·
+// Orientation Gateway (centro, ancla en 0,0) · Carrito (centro, abajo) ·
+// Skool (arriba-der) · Pilares (der).
+//
+// ⚠️ Son un punto de partida calculado a partir del mockup, no un valor
+// milimétrico. Al correr el proyecto local, es normal tener que mover estos
+// números 1 o 2 unidades para que calcen con el nuevo fondo de la diseñadora
+// (igual como ya se venía ajustando el "scale" a mano en este archivo).
 const BUILDINGS_DATA = [
-  // ── ORIENTATION GATEWAY ──
+  // ── ORIENTATION GATEWAY (ancla del mundo, no mover) ──
   {
     gx: 0, gy: 0,
     texturePath: 'assets/Orientation_PillarX.png',
@@ -70,11 +80,11 @@ const BUILDINGS_DATA = [
       btn: 'Start Orientation',
     }
   },
-  // ── ORACLE ──
+  // ── ORACLE (PillarX Institute — arriba a la izquierda) ──
   {
-    gx: 9, gy: 17,
+    gx: 7.5, gy: 25.5,
     texturePath: 'assets/Oracle.png',
-    scale: 0.280,
+    scale: 0.260,
     data: {
       name: 'Oracle',
       type: 'Knowledge',
@@ -84,18 +94,18 @@ const BUILDINGS_DATA = [
       btn: 'Consult Oracle',
     }
   },
-  // ── PILLARX HOUSE ──
+  // ── PILLARX HOUSE (abajo a la izquierda) ──
   {
-    gx: -1, gy: 11,
+    gx: -10.7, gy: 16.5,
     texturePath: 'assets/PillarX_house.png',
-    scale: 0.314,
+    scale: 0.320,
     data: HOUSE_PANELS,
   },
-  // ── SKOOL ──
+  // ── SKOOL (arriba a la derecha) ──
   {
-    gx: 13, gy: -1,
+    gx: 17, gy: -10.5,
     texturePath: 'assets/Skool.png',
-    scale: 0.280,
+    scale: 0.260,
     data: {
       name: 'PillarX Skool',
       type: 'Education',
@@ -105,9 +115,9 @@ const BUILDINGS_DATA = [
       btn: 'Enter Skool',
     }
   },
-  // ── PILARES ──
+  // ── PILARES (derecha, un poco más abajo que Skool) ──
   {
-    gx: 20, gy: 9,
+    gx: 32.9, gy: 7.9,
     texturePath: 'assets/Pilares.png',
     scale: 0.350,
     data: {
@@ -119,16 +129,16 @@ const BUILDINGS_DATA = [
       btn: 'Explore Pilares',
     }
   },
-  // ── CARRITO ──
+  // ── CARRITO (centro, debajo del Orientation Gateway) ──
   {
-    gx: 6.3, gy: 6,
+    gx: 11, gy: 11,
     texturePath: 'assets/carrito.png',
     scale: 0.18,
     data: CARRITO_PANELS,
   },
 ];
 
-// ── PILLARS DATA ──
+// ── PILLARS DATA (sin cambios — % relativos al sprite de Pilares) ──
 const PILLARS_DATA = [
   { id: 1, leftPct: 0.1800, rightPct: 0.2500, topPct: 0.2784, bottomPct: 0.5679, data: { name: 'Pillar 1', type: 'Placeholder', icon: '🏛', iconColor: '#614DEF', desc: 'Content for this pillar is pending.', btn: 'Learn More' } },
   { id: 2, leftPct: 0.2800, rightPct: 0.3500, topPct: 0.3030, bottomPct: 0.5925, data: { name: 'Pillar 2', type: 'Placeholder', icon: '🏛', iconColor: '#614DEF', desc: 'Content for this pillar is pending.', btn: 'Learn More' } },
@@ -138,7 +148,7 @@ const PILLARS_DATA = [
   { id: 6, leftPct: 0.6940, rightPct: 0.7650, topPct: 0.3966, bottomPct: 0.6973, data: { name: 'Pillar 6', type: 'Placeholder', icon: '🏛', iconColor: '#614DEF', desc: 'Content for this pillar is pending.', btn: 'Learn More' } },
 ];
 
-// ── CHARACTERS (currently disabled in main.js) ──
+// ── CHARACTERS (sigue deshabilitado en main.js — sin cambios) ──
 const CHARACTERS_DATA = [
   { startGx: -3, startGy: -2, color: 0x614DEF, emoji: '🧑', data: { name: 'Alex', type: 'Community Member', icon: '🧑', iconColor: '#614DEF', desc: 'A PillarX community member exploring the innovation ecosystem.', btn: 'View Profile' } },
   { startGx: 3, startGy: 2, color: 0x47D17F, emoji: '👩', data: { name: 'Maria', type: 'Community Member', icon: '👩', iconColor: '#47D17F', desc: 'Active contributor to the Community Hub projects and events.', btn: 'View Profile' } },

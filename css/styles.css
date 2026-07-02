@@ -22,24 +22,6 @@ canvas { display: block; }
 }
 #hud strong { color: #614DEF; font-family: 'Jost', sans-serif; }
 
-/* ── ZOOM CONTROLS ── */
-#zoom-controls {
-  position: fixed; bottom: 24px; right: 24px;
-  display: flex; flex-direction: column; gap: 8px;
-  z-index: 10;
-}
-.zoom-btn {
-  width: 40px; height: 40px;
-  background: white; border: 1px solid rgba(97,77,239,0.3);
-  border-radius: 10px; font-size: 20px; cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  color: #614DEF; font-weight: bold;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-  transition: all 0.2s;
-}
-.zoom-btn:hover { background: #614DEF; color: white; }
-.zoom-btn:last-child { font-size: 13px; }
-
 /* ── INFO PANEL (modal + dark overlay) ── */
 #panel-overlay {
   position: fixed;
@@ -339,7 +321,6 @@ canvas { display: block; }
   overflow: visible;
 }
 
-/* ── PANEL CONTENT — House Panel 2 (numbered cards) ── */
 /* ── PANEL CONTENT — House Panel 2 (numbered cards) ── */
 #panel-content.panel-content-numbered {
   position: absolute;

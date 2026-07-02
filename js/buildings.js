@@ -7,6 +7,28 @@ let activePillarHighlight = null;
 let pillarHitboxLayer = null;
 let pillarHitboxFollowTarget = null;
 
+// 🔧 Hover LED — resplandor pulsante en DOS capas (interna nítida + externa
+// difusa amplia) detrás del edificio. El sprite real nunca se toca, así que
+// nunca pierde calidad. Ajusta estos valores para subir/bajar intensidad.
+const HOVER_GLOW_COLOR = 0x614DEF; // Electric Violet (paleta PillarX)
+
+// Capa interna — núcleo brillante, pegado a la silueta
+const HOVER_GLOW_INNER_BLUR       = 8;
+const HOVER_GLOW_INNER_ALPHA_MIN  = 0.45;
+const HOVER_GLOW_INNER_ALPHA_MAX  = 1.0;
+
+// Capa externa — halo amplio y suave alrededor
+const HOVER_GLOW_OUTER_BLUR       = 28;
+const HOVER_GLOW_OUTER_SCALE_ADD  = 0.04; // qué tanto más grande que el edificio (halo)
+const HOVER_GLOW_OUTER_ALPHA_MIN  = 0.2;
+const HOVER_GLOW_OUTER_ALPHA_MAX  = 0.65;
+
+const HOVER_GLOW_PULSE_SPEED = 0.0035; // qué tan rápido respira la luz
+
+// Lista de pares { inner, outer } actualmente en hover — se actualizan cada
+// frame desde main.js vía updateHoverGlowPulse().
+let hoveredGlowPairs = [];
+
 function drawIsoBox(gx, gy, w, h, depth, colorTop, colorLeft, colorRight, data) {
   const p   = isoPos(gx, gy);
   const tw  = TILE_W * w;
@@ -90,17 +112,48 @@ function drawIsoBox(gx, gy, w, h, depth, colorTop, colorLeft, colorRight, data) 
 function drawSpriteBuilding(gx, gy, texturePath, scale, data) {
   const p = isoPos(gx, gy);
 
-  const texture = PIXI.Texture.from(texturePath);
-  const sprite  = new PIXI.Sprite(texture);
+  // Único punto donde se aplica BUILDING_SCALE_BOOST (definido en world.js).
+  const effectiveScale = scale * BUILDING_SCALE_BOOST;
 
+  const texture = PIXI.Texture.from(texturePath);
+
+  // ── Resplandor — DOS capas invisibles DETRÁS del edificio real ──
+  // Ninguna se ve directamente: solo sus siluetas teñidas y difuminadas,
+  // con blend "add" para comportarse como luz. El edificio real nunca
+  // pasa por ningún filtro, así que nunca pierde calidad.
+
+  // Capa externa (halo amplio) — un poco más grande que el edificio
+  const outerGlow = new PIXI.Sprite(texture);
+  outerGlow.anchor.set(0.5, 1.0);
+  outerGlow.scale.set(effectiveScale * (1 + HOVER_GLOW_OUTER_SCALE_ADD));
+  outerGlow.tint = HOVER_GLOW_COLOR;
+  outerGlow.blendMode = PIXI.BLEND_MODES.ADD;
+  outerGlow.filters = [new PIXI.filters.BlurFilter(HOVER_GLOW_OUTER_BLUR)];
+  outerGlow.alpha = 0;
+  outerGlow.visible = false;
+
+  // Capa interna (núcleo brillante) — tamaño real del edificio
+  const innerGlow = new PIXI.Sprite(texture);
+  innerGlow.anchor.set(0.5, 1.0);
+  innerGlow.scale.set(effectiveScale);
+  innerGlow.tint = HOVER_GLOW_COLOR;
+  innerGlow.blendMode = PIXI.BLEND_MODES.ADD;
+  innerGlow.filters = [new PIXI.filters.BlurFilter(HOVER_GLOW_INNER_BLUR)];
+  innerGlow.alpha = 0;
+  innerGlow.visible = false;
+
+  const sprite  = new PIXI.Sprite(texture);
   sprite.anchor.set(0.5, 1.0);
-  sprite.scale.set(scale);
+  sprite.scale.set(effectiveScale);
 
   const container = new PIXI.Container();
   container.x = p.x;
   container.y = p.y;
-  container.zIndex = p.y + (sprite.height * scale);
+  container.zIndex = p.y + (sprite.height * effectiveScale);
 
+  // Orden importa: halo externo primero, luego núcleo, luego el sprite real encima.
+  container.addChild(outerGlow);
+  container.addChild(innerGlow);
   container.addChild(sprite);
 
   const label = new PIXI.Text(data.name, {
@@ -122,15 +175,27 @@ function drawSpriteBuilding(gx, gy, texturePath, scale, data) {
 
   container.on('pointerover', () => {
     if (isPilares) return;
-    sprite.tint = 0xDDEEFF;
     container.y = originalY - 6;
     if (isOrientation) orientationHoverOffset = -6;
+
+    outerGlow.visible = true;
+    innerGlow.visible = true;
+    const pair = { inner: innerGlow, outer: outerGlow };
+    if (!hoveredGlowPairs.includes(pair)) {
+      hoveredGlowPairs.push(pair);
+    }
+    container.__glowPair = pair;
   });
   container.on('pointerout', () => {
     if (isPilares) return;
-    sprite.tint = 0xFFFFFF;
     container.y = originalY;
     if (isOrientation) orientationHoverOffset = 0;
+
+    outerGlow.visible = false;
+    innerGlow.visible = false;
+    outerGlow.alpha = 0;
+    innerGlow.alpha = 0;
+    hoveredGlowPairs = hoveredGlowPairs.filter(pr => pr !== container.__glowPair);
   });
   container.on('pointerdown', (e) => {
     if (!isPilares && !isDragging && dragDistance < 5) {
@@ -143,7 +208,7 @@ function drawSpriteBuilding(gx, gy, texturePath, scale, data) {
 
   container.__spriteWidth  = sprite.width;
   container.__spriteHeight = sprite.height;
-  container.__scale        = scale;
+  container.__scale        = effectiveScale;
   container.__texture      = texture;
 
   if (isPilares) {
@@ -151,6 +216,23 @@ function drawSpriteBuilding(gx, gy, texturePath, scale, data) {
   }
 
   return container;
+}
+
+// Llamado cada frame desde main.js — actualiza el "respiro" de todos los
+// glows activos en hover ahora mismo (normalmente 0 o 1, pero soporta varios).
+function updateHoverGlowPulse() {
+  if (hoveredGlowPairs.length === 0) return;
+
+  const t = performance.now();
+  const pulse = 0.5 + 0.5 * Math.sin(t * HOVER_GLOW_PULSE_SPEED); // 0 → 1 suave
+
+  const innerAlpha = HOVER_GLOW_INNER_ALPHA_MIN + (HOVER_GLOW_INNER_ALPHA_MAX - HOVER_GLOW_INNER_ALPHA_MIN) * pulse;
+  const outerAlpha = HOVER_GLOW_OUTER_ALPHA_MIN + (HOVER_GLOW_OUTER_ALPHA_MAX - HOVER_GLOW_OUTER_ALPHA_MIN) * pulse;
+
+  hoveredGlowPairs.forEach(({ inner, outer }) => {
+    inner.alpha = innerAlpha;
+    outer.alpha = outerAlpha;
+  });
 }
 
 // ── PILLAR HITBOXES (Pilares building) ────────────────────

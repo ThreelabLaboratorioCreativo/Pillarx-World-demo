@@ -1,5 +1,6 @@
 // ═══════════════════════════════════════════
 // PANEL — Info panel (modal) on object click
+// (SIN CAMBIOS respecto al original)
 // ═══════════════════════════════════════════
 
 const panelOverlay = document.getElementById('panel-overlay');

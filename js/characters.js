@@ -1,5 +1,6 @@
 // ═══════════════════════════════════════════
 // CHARACTERS — Static characters (hover + click only)
+// (SIN CAMBIOS respecto al original — sigue deshabilitado en main.js)
 // ═══════════════════════════════════════════
 
 const characters = [];

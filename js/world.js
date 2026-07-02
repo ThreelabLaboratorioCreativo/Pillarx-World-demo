@@ -1,11 +1,22 @@
 // ═══════════════════════════════════════════
 // WORLD — PixiJS app, layers, iso grid
+// VISTA FIJA: sin pan ni zoom manual (mouse/scroll/botones).
+// El zoom SÍ varía automáticamente según el tamaño de ventana (modo "cover"),
+// pero el usuario nunca lo controla.
 // ═══════════════════════════════════════════
 
-const WORLD_W = 900;
-const WORLD_H = 700;
 const TILE_W  = 80;
 const TILE_H  = 40;
+
+// 🔧 ÚNICO KNOB para el tamaño de los edificios en pantalla.
+// El fondo cubre la ventana con un zoom automático (currentZoom) que
+// también encoge a los edificios porque comparten el mismo container.
+// En vez de tocar los "scale" individuales de cada edificio en objects.js,
+// se sube/baja este número para compensar y volver a verlos grandes.
+// 1   = tamaño actual (edificios chicos, como en la última prueba)
+// 2   = el doble de grande
+// Prueba con distintos valores y recarga hasta que se vea bien.
+const BUILDING_SCALE_BOOST = 2.0;
 
 const C = {
   violet:  0x614DEF,
@@ -34,17 +45,39 @@ const world = new PIXI.Container();
 world.sortableChildren = true;
 app.stage.addChild(world);
 
-// Single source of truth: the world's (0,0) sits at the center of the screen.
-const SCREEN_CENTER_X = window.innerWidth  / 2;
-const SCREEN_CENTER_Y = window.innerHeight / 2;
-world.x = SCREEN_CENTER_X;
-world.y = SCREEN_CENTER_Y;
+// ── CÁMARA FIJA — modo "cover" ─────────────
+// Ya no hay pan ni zoom con el mouse/scroll. El fondo SIEMPRE llena toda la
+// pantalla (como background-size: cover en CSS): se calcula el zoom exacto
+// que se necesita según el tamaño real de la ventana de cada visitante
+// (window.innerWidth/innerHeight), comparado contra el tamaño real del PNG
+// de fondo. Así nunca se ve el borde de la imagen ni el gris de la app,
+// sin importar el monitor.
+const VERTICAL_OFFSET = -20; // ← sube (-) o baja (+) toda la composición en pantalla
+
+// orientationPanel.js (y otros) leen esta variable cada frame para
+// posicionarse — antes cambiaba con el scroll, ahora cambia con el
+// tamaño de ventana (resize) y al cargar el fondo.
+let currentZoom = 1;
+
+function fitBackgroundCover(texture) {
+  const scaleX = window.innerWidth  / texture.width;
+  const scaleY = window.innerHeight / texture.height;
+  currentZoom = Math.max(scaleX, scaleY); // "cover": el mayor ratio cubre TODO
+
+  world.scale.set(currentZoom);
+  world.x = window.innerWidth  / 2;
+  world.y = window.innerHeight / 2 + VERTICAL_OFFSET;
+}
+
+// Posición inicial provisional (antes de que cargue el PNG), para que no
+// quede en (0,0) un instante mientras carga la textura.
+world.x = window.innerWidth  / 2;
+world.y = window.innerHeight / 2 + VERTICAL_OFFSET;
 
 // ── LAYERS ───────────────────────────────
 const layerGround  = new PIXI.Container();
 layerGround.zIndex = 0;
 
-// Single sorted layer for buildings + characters (depth sorting fix)
 const layerObjects = new PIXI.Container();
 layerObjects.sortableChildren = true;
 layerObjects.zIndex = 1;
@@ -60,19 +93,36 @@ function isoPos(gx, gy) {
 }
 
 // ── GROUND BACKGROUND ─────────────────────
-// Loads the designer's background PNG, centered so that the
-// canvas center (1250, 700 in the 2500x1400 file) lands on world (0,0).
+let bgTextureRef = null; // referencia al PNG de fondo, se usa también en resize
+
 function drawGround() {
   const texture  = PIXI.Texture.from('assets/Fondo_pillar.png');
   const bg       = new PIXI.Sprite(texture);
   bg.anchor.set(0.5, 0.5);
   bg.x = 0;
   bg.y = 0;
-  bg.scale.set(1); // ← aquí controlo qué tan grande se ve el fondo
+  // Ya NO se fija bg.scale.set(1) a mano — el "cover" se encarga de
+  // escalar TODO el world (fondo + edificios) junto, vía world.scale.
   layerGround.addChild(bg);
+
+  bgTextureRef = texture;
+
+  if (texture.valid) {
+    fitBackgroundCover(texture);
+  } else {
+    texture.baseTexture.once('loaded', () => fitBackgroundCover(texture));
+  }
 }
 
 // ── RESIZE ───────────────────────────────
+// Al redimensionar, recalculamos el "cover" para que el fondo siga
+// llenando toda la pantalla sin bordes, en cualquier tamaño de ventana.
 window.addEventListener('resize', () => {
   app.renderer.resize(window.innerWidth, window.innerHeight);
+  if (bgTextureRef && bgTextureRef.valid) {
+    fitBackgroundCover(bgTextureRef);
+  } else {
+    world.x = window.innerWidth  / 2;
+    world.y = window.innerHeight / 2 + VERTICAL_OFFSET;
+  }
 });
